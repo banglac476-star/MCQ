@@ -1,0 +1,447 @@
+```html
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICT MCQ অটো-চেকার (অধ্যায় ৬)</title>
+    <!-- Tailwind CSS লোড করা হচ্ছে -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Noto Sans Bengali & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Bengali', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: #ffffff; }
+            .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- হেডার সেকশন -->
+    <header class="bg-teal-700 text-white shadow-md no-print">
+        <div class="max-w-5xl mx-auto px-4 py-5 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight">ICT MCQ অটো-চেকার</h1>
+                <p class="text-teal-100 text-sm">অধ্যায় ৬: ডেটাবেজ ম্যানেজমেন্ট সিস্টেম (৪৬টি প্রশ্ন)</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="resetApp()" class="bg-teal-600 hover:bg-teal-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow">
+                    রিসেট করুন
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- মূল কন্টেন্ট -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- মেসেজ বক্স (alert এর পরিবর্তে) -->
+        <div id="messageBox" class="hidden p-4 rounded-xl border text-sm font-medium transition-all"></div>
+
+        <!-- ছবি আপলোড কার্ড -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 no-print">
+            <h2 class="text-lg font-bold text-slate-900 mb-2">১. উত্তরপত্র বা প্রশ্নপত্রের ছবি আপলোড করুন</h2>
+            <p class="text-sm text-slate-600 mb-4">
+                আপনি একসাথে ১টি বা একাধিক পৃষ্ঠার (যেমন: Page 1 ও Page 2) ছবি সিলেক্ট করতে পারেন। ছবিতে দাগানো/টিক দেওয়া অপশনগুলো স্পষ্ট হওয়া জরুরি।
+            </p>
+
+            <!-- ড্র্যাগ অ্যান্ড ড্রপ / ফাইল ইনপুট এরিয়া -->
+            <label for="imageUpload" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-teal-400 rounded-xl bg-teal-50/50 hover:bg-teal-50 cursor-pointer transition">
+                <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                    <svg class="w-10 h-10 mb-3 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                    <p class="mb-1 text-sm font-semibold text-teal-800">ছবি সিলেক্ট করতে এখানে ক্লিক করুন</p>
+                    <p class="text-xs text-slate-500">JPG, PNG ফরম্যাট সমর্থিত (একাধিক ছবি দেওয়া যাবে)</p>
+                </div>
+                <input id="imageUpload" type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
+            </label>
+
+            <!-- আপলোড করা ছবির প্রিভিউ -->
+            <div id="previewContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-4"></div>
+
+            <!-- স্ক্যান বাটন -->
+            <div class="mt-5 flex justify-end">
+                <button id="scanBtn" onclick="analyzeImages()" disabled class="bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold px-6 py-3 rounded-xl shadow transition flex items-center gap-2">
+                    <span id="scanBtnText">উত্তরগুলো অটো-ডিটেক্ট ও চেক করুন</span>
+                    <svg id="loadingSpinner" class="hidden animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- ফলাফল সেকশন -->
+        <section id="resultSection" class="hidden space-y-6">
+            <!-- স্কোরকার্ড -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 print-shadow-none">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm text-center">
+                    <p class="text-xs font-semibold text-slate-500 uppercase">মোট প্রশ্ন</p>
+                    <p id="totalCount" class="text-3xl font-bold text-slate-800 mt-1">৪৬</p>
+                </div>
+                <div class="bg-emerald-50 p-5 rounded-2xl border border-emerald-200 shadow-sm text-center">
+                    <p class="text-xs font-semibold text-emerald-700 uppercase">সঠিক উত্তর</p>
+                    <p id="correctCount" class="text-3xl font-bold text-emerald-700 mt-1">০</p>
+                </div>
+                <div class="bg-rose-50 p-5 rounded-2xl border border-rose-200 shadow-sm text-center">
+                    <p class="text-xs font-semibold text-rose-700 uppercase">ভুল উত্তর</p>
+                    <p id="wrongCount" class="text-3xl font-bold text-rose-700 mt-1">০</p>
+                </div>
+                <div class="bg-amber-50 p-5 rounded-2xl border border-amber-200 shadow-sm text-center">
+                    <p class="text-xs font-semibold text-amber-700 uppercase">অনুত্তরিত / অস্পষ্ট</p>
+                    <p id="unansweredCount" class="text-3xl font-bold text-amber-700 mt-1">০</p>
+                </div>
+            </div>
+
+            <!-- ফিল্টার ও প্রিন্ট বাটন -->
+            <div class="flex flex-wrap justify-between items-center gap-3 no-print">
+                <div class="flex gap-2">
+                    <button onclick="filterResults('all')" id="btnFilterAll" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-white">সবগুলো</button>
+                    <button onclick="filterResults('wrong')" id="btnFilterWrong" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-rose-700 hover:bg-rose-50">শুধু ভুলগুলো</button>
+                    <button onclick="filterResults('correct')" id="btnFilterCorrect" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-emerald-700 hover:bg-emerald-50">শুধু সঠিকগুলো</button>
+                </div>
+                <button onclick="window.print()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                    রিপোর্ট প্রিন্ট / PDF
+                </button>
+            </div>
+
+            <!-- বিস্তারিত ফলাফল টেবিল -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-shadow-none">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left border-collapse">
+                        <thead class="bg-teal-700 text-white text-xs sm:text-sm">
+                            <tr>
+                                <th class="py-3 px-4 text-center w-14">নং</th>
+                                <th class="py-3 px-4">বইয়ের পৃষ্ঠা ও নং</th>
+                                <th class="py-3 px-4 text-center">আপনার উত্তর</th>
+                                <th class="py-3 px-4 text-center">সঠিক উত্তর</th>
+                                <th class="py-3 px-4 text-center w-28">অবস্থা</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultTableBody" class="divide-y divide-slate-200">
+                            <!-- জাভাস্ক্রিপ্ট দিয়ে রো যুক্ত হবে -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ফুটার -->
+    <footer class="text-center py-4 text-xs text-slate-500 border-t border-slate-200 no-print">
+        তথ্য ও যোগাযোগ প্রযুক্তি — অধ্যায় ৬ (অটোমেটিক MCQ মূল্যায়ন অ্যাপ)
+    </footer>
+
+    <script>
+        // আপনার ৪৬টি প্রশ্নের মূল উত্তরমালা এবং বইয়ের রেফারেন্স
+        const ANSWER_KEY = [
+            { q: 1,  ref: "পৃষ্ঠা ৬৩৯, নং ৪৭", ans: "খ", text: "খ. Number" },
+            { q: 2,  ref: "পৃষ্ঠা ৬৩৯, নং ৪৮", ans: "খ", text: "খ. MS Access" },
+            { q: 3,  ref: "পৃষ্ঠা ৬৩৯, নং ৪৯", ans: "খ", text: "খ. i ও iii" },
+            { q: 4,  ref: "পৃষ্ঠা ৬৩৯, নং ৫০", ans: "খ", text: "খ. Roll" },
+            { q: 5,  ref: "পৃষ্ঠা ৬৩৯, নং ৫১", ans: "গ", alt: "খ", text: "গ. ii ও iii (অথবা খ)" },
+            { q: 6,  ref: "পৃষ্ঠা ৬৩৯, নং ৫২", ans: "খ", text: "খ. ৫০" },
+            { q: 7,  ref: "পৃষ্ঠা ৬৩৯, নং ৫৩", ans: "ঘ", text: "ঘ. i, ii ও iii" },
+            { q: 8,  ref: "পৃষ্ঠা ৬৩৯, নং ৪৫", ans: "গ", text: "গ. Delete record" },
+            { q: 9,  ref: "পৃষ্ঠা ৬৩৯, নং ৪১", ans: "ঘ", text: "ঘ. মেমো" },
+            { q: 10, ref: "পৃষ্ঠা ৬৩৯, নং ৪৪", ans: "গ", text: "গ. OLE Object" },
+            { q: 11, ref: "পৃষ্ঠা ৬৩৭, নং ১২", ans: "ঘ", text: "ঘ. i, ii ও iii" },
+            { q: 12, ref: "পৃষ্ঠা ৬৩৭, নং ১০", ans: "খ", text: "খ. i ও iii" },
+            { q: 13, ref: "পৃষ্ঠা ৬৩৭, নং ৮",  ans: "খ", text: "খ. i ও iii" },
+            { q: 14, ref: "পৃষ্ঠা ৬৩৭, নং ১৬", ans: "ঘ", text: "ঘ. i, ii ও iii" },
+            { q: 15, ref: "পৃষ্ঠা ৬৪১, নং ৭৪ / পৃষ্ঠা ৬৪৫, নং ১৮", ans: "ঘ", text: "ঘ. INSERT" },
+            { q: 16, ref: "পৃষ্ঠা ৬৪১, নং ৭৬", ans: "ক", text: "ক. বেড়ে যায়" },
+            { q: 17, ref: "পৃষ্ঠা ৬৪১, নং ৭৮", ans: "গ", text: "গ. .cdx" },
+            { q: 18, ref: "পৃষ্ঠা ৬৪১, নং ৮৫", ans: "খ", text: "খ. i ও iii" },
+            { q: 19, ref: "পৃষ্ঠা ৬৪১, নং ৮৬", ans: "ঘ", text: "ঘ. i, ii ও iii" },
+            { q: 20, ref: "পৃষ্ঠা ৬৪১, নং ৮৭", ans: "ক", text: "ক. i ও ii" },
+            { q: 21, ref: "পৃষ্ঠা ৬৪১, নং ৮৮", ans: "ঘ", text: "ঘ. i, ii ও iii" },
+            { q: 22, ref: "পৃষ্ঠা ৬৪১, নং ৮৯", ans: "খ", text: "খ. i ও iii" },
+            { q: 23, ref: "পৃষ্ঠা ৬৪১, নং ৮২", ans: "ক", text: "ক. i ও ii" },
+            { q: 24, ref: "পৃষ্ঠা ৬৪১, নং ৮৩", ans: "গ", alt: "ক", text: "গ. ii ও iii (অথবা ক)" },
+            { q: 25, ref: "পৃষ্ঠা ৬৪০, নং ৫৪", ans: "ঘ", text: "ঘ. ১০০" },
+            { q: 26, ref: "পৃষ্ঠা ৬৪০, নং ৬১", ans: "খ", text: "খ. DML" },
+            { q: 27, ref: "পৃষ্ঠা ৬৪০, নং ৬০", ans: "গ", text: "গ. Select" },
+            { q: 28, ref: "পৃষ্ঠা ৬৪০, নং ৬৪ ও ৬৫", ans: "খ", text: "খ. কোয়েরি" },
+            { q: 29, ref: "পৃষ্ঠা ৬৪০, নং ৬৮", ans: "গ", text: "গ. Crosstab" },
+            { q: 30, ref: "পৃষ্ঠা ৬৪০, নং ৭০", ans: "ঘ", text: "ঘ. Action" },
+            { q: 31, ref: "পৃষ্ঠা ৬৪০, নং ৭২", ans: "গ", text: 'গ. Where GPA = "5.00";' },
+            { q: 32, ref: "পৃষ্ঠা ৬৪০, নং ৭৩", ans: "খ", text: "খ. >20,000" },
+            { q: 33, ref: "পৃষ্ঠা ৬৩৮, নং ১৯", ans: "ঘ", text: "ঘ. ডেটাবেজ" },
+            { q: 34, ref: "পৃষ্ঠা ৬৩৮, নং ২০", ans: "খ", text: "খ. i ও iii" },
+            { q: 35, ref: "পৃষ্ঠা ৬৩৮, নং ২২", ans: "ঘ", text: "ঘ. E.F Codd" },
+            { q: 36, ref: "পৃষ্ঠা ৬৩৮, নং ২৩", ans: "খ", text: "খ. ফিল্ড→রেকর্ড→টেবিল→ডেটাবেজ" },
+            { q: 37, ref: "পৃষ্ঠা ৬৩৮, নং ২৪", ans: "খ", text: "খ. প্রাইমারি" },
+            { q: 38, ref: "পৃষ্ঠা ৬৩৮, নং ২৬", ans: "খ", text: "খ. টেবিল" },
+            { q: 39, ref: "পৃষ্ঠা ৬৩৮, নং ২৭", ans: "খ", text: "খ. একাধিক ছাত্রের একই Roll হতে পারে না" },
+            { q: 40, ref: "পৃষ্ঠা ৬৪২, নং ৯৮", ans: "ঘ", text: "ঘ. i, ii ও iii" },
+            { q: 41, ref: "পৃষ্ঠা ৬৪২, নং ৯৯", ans: "খ", text: "খ. One to many" },
+            { q: 42, ref: "পৃষ্ঠা ৬৪২, নং ১০০", ans: "ঘ", text: "ঘ. Many to Many" },
+            { q: 43, ref: "পৃষ্ঠা ৬৪২, নং ১০১", ans: "ঘ", text: "ঘ. Many to one" },
+            { q: 44, ref: "পৃষ্ঠা ৬৪২, নং ১০৩", ans: "ক", text: "ক. Many to Many" },
+            { q: 45, ref: "পৃষ্ঠা ৬৪৬, নং ১৯", ans: "ক", text: "ক. DML ও DDL" },
+            { q: 46, ref: "পৃষ্ঠা ৬৪৬, নং ২৯", ans: "খ", text: "খ. ফিল্ড→রেকর্ড→টেবিল→ডেটাবেজ" }
+        ];
+
+        let uploadedImages = []; // Base64 ডেটা রাখার অ্যারে
+        let lastResults = [];    // সর্বশেষ ফলাফল রাখার অ্যারে
+
+        // সংখ্যাকে বাংলায় রূপান্তর
+        function toBanglaNumber(num) {
+            const banglaDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+            return String(num).replace(/\d/g, d => banglaDigits[d]);
+        }
+
+        // কাস্টম মেসেজ বক্স দেখানো
+        function showMessage(text, type = 'info') {
+            const box = document.getElementById('messageBox');
+            box.className = 'p-4 rounded-xl border text-sm font-medium transition-all block';
+            if (type === 'error') {
+                box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+            } else if (type === 'success') {
+                box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+            } else {
+                box.classList.add('bg-teal-50', 'border-teal-200', 'text-teal-800');
+            }
+            box.textContent = text;
+        }
+
+        // ছবি আপলোড হ্যান্ডলার
+        function handleImageUpload(event) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+
+            const previewContainer = document.getElementById('previewContainer');
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const dataUrl = e.target.result;
+                    const base64Data = dataUrl.split(',')[1];
+                    uploadedImages.push({
+                        mimeType: file.type || 'image/jpeg',
+                        data: base64Data,
+                        preview: dataUrl
+                    });
+
+                    // প্রিভিউ তৈরি
+                    const card = document.createElement('div');
+                    card.className = 'relative rounded-xl overflow-hidden border border-slate-200 shadow-sm aspect-[3/4] bg-slate-100';
+                    card.innerHTML = `<img src="${dataUrl}" alt="প্রশ্নপত্র" class="w-full h-full object-cover">`;
+                    previewContainer.appendChild(card);
+
+                    document.getElementById('scanBtn').disabled = false;
+                };
+                reader.readAsDataURL(file);
+            });
+            showMessage(`${toBanglaNumber(files.length)}টি ছবি যুক্ত করা হয়েছে। এখন চেক বাটনে ক্লিক করুন।`, 'info');
+        }
+
+        // Gemini Vision API দিয়ে ছবি বিশ্লেষণ
+        async function analyzeImages() {
+            if (!uploadedImages.length) {
+                showMessage('অনুগ্রহ করে প্রথমে কমপক্ষে একটি ছবি আপলোড করুন।', 'error');
+                return;
+            }
+
+            const scanBtn = document.getElementById('scanBtn');
+            const scanBtnText = document.getElementById('scanBtnText');
+            const spinner = document.getElementById('loadingSpinner');
+
+            scanBtn.disabled = true;
+            scanBtnText.textContent = 'ছবি স্ক্যান করা হচ্ছে...';
+            spinner.classList.remove('hidden');
+
+            try {
+                const apiKey = ""; // Canvas runtime স্বয়ংক্রিয়ভাবে কী সরবরাহ করবে
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const prompt = `আপনি একজন অভিজ্ঞ MCQ উত্তরপত্র পরীক্ষক। প্রদত্ত ছবিগুলোতে ১ থেকে ৪৬ পর্যন্ত বহুনির্বাচনি (MCQ) প্রশ্ন রয়েছে। প্রতিটি প্রশ্নের পাশে যে অপশনটিতে (ক, খ, গ অথবা ঘ) কলম/পেন্সিলের টিক, দাগ বা বৃত্ত ভরাট করা আছে তা অত্যন্ত সতর্কতার সাথে শনাক্ত করুন।
+                উত্তরটি শুধুমাত্র একটি JSON অ্যারে আকারে দিন। প্রতিটি অবজেক্টে থাকবে:
+                - "questionNumber": প্রশ্নের নম্বর (integer, যেমন 1, 2, ..., 46)
+                - "selectedOption": নির্বাচিত অপশন ("ক", "খ", "গ", অথবা "ঘ")। যদি কোনো দাগ না থাকে বা অস্পষ্ট হয় তবে null দিন।`;
+
+                const parts = [{ text: prompt }];
+                uploadedImages.forEach(img => {
+                    parts.push({
+                        inlineData: {
+                            mimeType: img.mimeType,
+                            data: img.data
+                        }
+                    });
+                });
+
+                const payload = {
+                    contents: [{ role: "user", parts: parts }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    questionNumber: { type: "INTEGER" },
+                                    selectedOption: { type: "STRING", nullable: true }
+                                },
+                                propertyOrdering: ["questionNumber", "selectedOption"]
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error('সার্ভার থেকে উত্তর পাওয়া যায়নি।');
+                }
+
+                const result = await response.json();
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!jsonText) {
+                    throw new Error('ছবি থেকে উত্তর শনাক্ত করা সম্ভব হয়নি।');
+                }
+
+                const detectedAnswers = JSON.parse(jsonText);
+                evaluateAnswers(detectedAnswers);
+                showMessage('সফলভাবে সবগুলো উত্তর শনাক্ত ও মূল্যায়ন করা হয়েছে!', 'success');
+
+            } catch (error) {
+                console.error(error);
+                showMessage('দুঃখিত, ছবি বিশ্লেষণ করতে সমস্যা হয়েছে। দয়া করে স্পষ্ট ছবি দিয়ে আবার চেষ্টা করুন।', 'error');
+            } finally {
+                scanBtn.disabled = false;
+                scanBtnText.textContent = 'উত্তরগুলো অটো-ডিটেক্ট ও চেক করুন';
+                spinner.classList.add('hidden');
+            }
+        }
+
+        // মূল্যায়ন এবং স্কোরকার্ড তৈরি
+        function evaluateAnswers(detectedList) {
+            const answerMap = new Map();
+            detectedList.forEach(item => {
+                if (item.questionNumber) {
+                    answerMap.set(item.questionNumber, item.selectedOption ? item.selectedOption.trim() : null);
+                }
+            });
+
+            let correct = 0;
+            let wrong = 0;
+            let unanswered = 0;
+
+            lastResults = ANSWER_KEY.map(item => {
+                const userAns = answerMap.get(item.q) || null;
+                let status = 'unanswered';
+
+                if (!userAns || !['ক','খ','গ','ঘ'].includes(userAns)) {
+                    status = 'unanswered';
+                    unanswered++;
+                } else if (userAns === item.ans || (item.alt && userAns === item.alt)) {
+                    status = 'correct';
+                    correct++;
+                } else {
+                    status = 'wrong';
+                    wrong++;
+                }
+
+                return {
+                    q: item.q,
+                    ref: item.ref,
+                    userAns: userAns || 'দাগ নেই',
+                    correctText: item.text,
+                    status: status
+                };
+            });
+
+            document.getElementById('totalCount').textContent = toBanglaNumber(ANSWER_KEY.length);
+            document.getElementById('correctCount').textContent = toBanglaNumber(correct);
+            document.getElementById('wrongCount').textContent = toBanglaNumber(wrong);
+            document.getElementById('unansweredCount').textContent = toBanglaNumber(unanswered);
+
+            document.getElementById('resultSection').classList.remove('hidden');
+            renderTable(lastResults);
+        }
+
+        // টেবিল রেন্ডার করা
+        function renderTable(data) {
+            const tbody = document.getElementById('resultTableBody');
+            tbody.innerHTML = '';
+
+            if (!data.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">এই ক্যাটাগরিতে কোনো প্রশ্ন পাওয়া যায়নি।</td></tr>`;
+                return;
+            }
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                let statusBadge = '';
+                let rowClass = '';
+
+                if (row.status === 'correct') {
+                    statusBadge = `<span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">✅ সঠিক</span>`;
+                    rowClass = 'hover:bg-emerald-50/40';
+                } else if (row.status === 'wrong') {
+                    statusBadge = `<span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">❌ ভুল</span>`;
+                    rowClass = 'bg-rose-50/30 hover:bg-rose-50/60';
+                } else {
+                    statusBadge = `<span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">⚠️ অস্পষ্ট</span>`;
+                    rowClass = 'hover:bg-amber-50/30';
+                }
+
+                tr.className = rowClass;
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-center font-bold text-slate-900">${toBanglaNumber(row.q)}</td>
+                    <td class="py-3 px-4 text-slate-600 text-xs sm:text-sm">${row.ref}</td>
+                    <td class="py-3 px-4 text-center font-semibold ${row.status === 'wrong' ? 'text-rose-700' : 'text-slate-800'}">${row.userAns}</td>
+                    <td class="py-3 px-4 text-center font-bold text-teal-800">${row.correctText}</td>
+                    <td class="py-3 px-4 text-center">${statusBadge}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ফিল্টার বাটন হ্যান্ডলার
+        function filterResults(type) {
+            const btns = ['btnFilterAll', 'btnFilterWrong', 'btnFilterCorrect'];
+            btns.forEach(id => {
+                const el = document.getElementById(id);
+                el.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50';
+            });
+
+            if (type === 'all') {
+                document.getElementById('btnFilterAll').className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-white';
+                renderTable(lastResults);
+            } else if (type === 'wrong') {
+                document.getElementById('btnFilterWrong').className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-rose-700 text-white';
+                renderTable(lastResults.filter(r => r.status === 'wrong'));
+            } else if (type === 'correct') {
+                document.getElementById('btnFilterCorrect').className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-700 text-white';
+                renderTable(lastResults.filter(r => r.status === 'correct'));
+            }
+        }
+
+        // অ্যাপ রিসেট
+        function resetApp() {
+            uploadedImages = [];
+            lastResults = [];
+            document.getElementById('imageUpload').value = '';
+            document.getElementById('previewContainer').innerHTML = '';
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('messageBox').classList.add('hidden');
+            document.getElementById('scanBtn').disabled = true;
+        }
+    </script>
+</body>
+</html>
+```
